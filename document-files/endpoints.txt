@@ -1,0 +1,101 @@
+Core API (REST over Express)
+Auth--------------------------------------------------
+
+POST /api/auth/register → email/password; returns JWT.
+
+POST /api/auth/login → returns access + refresh tokens.
+
+POST /api/auth/refresh → rotates access token.
+
+POST /api/auth/logout → revoke refresh.
+
+POST /api/auth/oauth/:provider → exchange OAuth code -> JWT.
+
+POST /api/auth/forgot-password, POST /api/auth/reset-password.
+
+Users--------------------------------------------------
+
+GET /api/me (auth) → profile.
+
+PATCH /api/me (auth) → update profile, photo, phone.
+
+GET /api/users/:id (authz: self or admin) → limited public fields for others.
+
+POST /api/me/verify-id (host KYC stub).
+
+Listings (host)--------------------------------------------------
+
+POST /api/listings (host) → create draft.
+
+PATCH /api/listings/:id (host owns) → update fields.
+
+PATCH /api/listings/:id/status (host/admin) → activate/block.
+
+DELETE /api/listings/:id (host owns/admin).
+
+Listings (public/search)--------------------------------------------------
+
+GET /api/listings/:id → details + rating summary.
+
+GET /api/listings → query params:
+
+q text, lat,lng,km, min,max price, guests, amenities=a,b, sort=price|rating|new, page,limit.
+
+GET /api/listings/:id/calendar?from=YYYY-MM-DD&to=YYYY-MM-DD
+
+Calendar (host)--------------------------------------------------
+
+PUT /api/listings/:id/calendar (host)
+Body: array of {date, isBlocked?, pricePerNight?, minNights?, maxNights?} (bulk upsert).
+
+Bookings--------------------------------------------------
+
+Availability check (idempotent pricing quote)
+
+POST /api/bookings/quote
+Body: { listingId, checkIn, checkOut, guests } → returns price breakdown + quoteId + holdUntil.
+
+Create booking intent--------------------------------------------------
+
+POST /api/bookings (guest)
+Body: { quoteId, paymentProvider } → creates booking with pending + payment intent.
+
+Confirm via webhook--------------------------------------------------
+
+POST /api/payments/webhook → verifies signature, updates booking confirmed, triggers payout schedule.
+
+Manage--------------------------------------------------
+
+GET /api/bookings/:id (party: guest/host/admin)
+
+POST /api/bookings/:id/cancel (policy checks)
+
+GET /api/me/bookings?role=guest|host&page=1&limit=20
+
+Reviews--------------------------------------------------
+
+POST /api/reviews (guest) { listingId, bookingId, rating, comment }
+
+GET /api/listings/:id/reviews?page=1&limit=10
+
+Aggregate hook: after insert, recompute listing averageRating & reviewsCount.
+
+Wishlists--------------------------------------------------
+
+POST /api/wishlists (user) { name }
+
+POST /api/wishlists/:id/items { listingId }
+
+DELETE /api/wishlists/:id/items/:listingId
+
+GET /api/wishlists / GET /api/wishlists/:id
+
+Admin--------------------------------------------------
+
+GET /api/admin/stats (admin) KPIs.
+
+PATCH /api/admin/listings/:id/block
+
+GET /api/admin/users?role=&q=&page=
+
+GET /api/admin/bookings?status=&from=&to=
